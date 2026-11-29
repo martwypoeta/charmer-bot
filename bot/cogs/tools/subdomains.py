@@ -20,6 +20,10 @@ from bot.lib import paginate
 CRT_NAME_SEARCH_URL = "https://crt.name/v1/search"
 
 
+def _subdomain_link(subdomain: str) -> str:
+    return f"- [{subdomain}](https://{subdomain})"
+
+
 class SubdomainsLayout(LayoutView):
     def __init__(
         self,
@@ -42,7 +46,7 @@ class SubdomainsLayout(LayoutView):
         summary = f"**{total}** subdomain(s) found"
 
         if page_items:
-            list_text = "\n".join(f"- [{sub}](https://{sub})" for sub in page_items)
+            list_text = "\n".join(_subdomain_link(sub) for sub in page_items)
         else:
             list_text = "_No subdomains found._"
 
@@ -117,17 +121,29 @@ class Subdomains(commands.Cog):
 
         subdomains.sort(key=len, reverse=True)
 
+        pages: list[list[str]] = [[]]
+        page_chars = 0
+        for subdomain in subdomains:
+            page = pages[-1]
+            link_chars = len(_subdomain_link(subdomain))
+            if len(page) == 15 or (page and page_chars + 1 + link_chars > 3500):
+                page = []
+                pages.append(page)
+                page_chars = 0
+            page_chars += link_chars + (1 if page else 0)
+            page.append(subdomain)
+
         def build_page(
-            page_items: list[str], page: int, pages: int, nav: ActionRow | None
+            page_items: list[list[str]], page: int, pages: int, nav: ActionRow | None
         ) -> LayoutView:
             return SubdomainsLayout(
                 domain,
                 ctx.author,
-                page_items,
+                page_items[0],
                 page,
                 pages,
                 len(subdomains),
                 nav=nav,
             )
 
-        await paginate(ctx, subdomains, build_page, per_page=15)
+        await paginate(ctx, pages, build_page, per_page=1)
