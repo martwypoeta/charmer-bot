@@ -26,7 +26,7 @@ The default prefix is `;`. Arguments in `<angle brackets>` are required, `[squar
 | `;ip <ip\|domain>` | `ipv4` | IP geolocation lookup |
 | `;password [length]` | `pass`, `pw` | Generate a secure password (sent via DM) |
 | `;remind <time> <message>` | `remindme` | Set a reminder. Time examples: `30m`, `2h`, `5d` |
-| `;subdomains <domain>` | `sub`, `subdomain` | Find subdomains via HackerTarget |
+| `;subdomains <domain>` | `sub`, `subdomain` | Find subdomains via crt.name |
 
 ### Screenshots
 

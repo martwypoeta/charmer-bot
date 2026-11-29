@@ -17,6 +17,8 @@ from discord.ui import (
 from bot.client import Bot
 from bot.lib import paginate
 
+CRT_NAME_SEARCH_URL = "https://crt.name/v1/search"
+
 
 class SubdomainsLayout(LayoutView):
     def __init__(
@@ -32,7 +34,7 @@ class SubdomainsLayout(LayoutView):
     ) -> None:
         super().__init__(timeout=None)
 
-        search_url = f"https://hackertarget.com/hostsearch/?q={quote(domain)}"
+        search_url = f"{CRT_NAME_SEARCH_URL}?apex={quote(domain)}"
         header = (
             f"## [{domain} subdomains]({search_url})\n"
             f"-# Requested by {author.display_name}"
@@ -86,17 +88,16 @@ class Subdomains(commands.Cog):
         try:
             async with (
                 aiohttp.ClientSession(timeout=timeout) as session,
-                session.get(
-                    f"https://api.hackertarget.com/hostsearch/?q={quote(domain)}"
-                ) as response,
+                session.get(CRT_NAME_SEARCH_URL, params={"apex": domain}) as response,
             ):
                 if response.status == 400:
                     await ctx.reply("Invalid URL.")
                     return
-                if response.status == 403:
+                if response.status == 429:
                     await ctx.reply("API rate limit exceeded.")
                     return
 
+                response.raise_for_status()
                 text = await response.text()
         except TimeoutError:
             await ctx.reply("Request timed out.")
@@ -105,17 +106,12 @@ class Subdomains(commands.Cog):
             await ctx.reply("Request failed.")
             return
 
-        if text.startswith("error "):
-            await ctx.reply("Invalid domain or search parameter.")
-            return
-
         subdomains = list(
             {
-                parts[0]
+                name
                 for line in text.splitlines()
-                if (parts := line.split(",", 1))
-                and len(parts) == 2
-                and parts[0].endswith(domain)
+                if (name := line.strip().lower().removeprefix("*.")) == domain
+                or name.endswith(f".{domain}")
             }
         )
 
